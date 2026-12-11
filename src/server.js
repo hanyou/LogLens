@@ -95,3 +95,21 @@ function createServer(options = {}) {
 }
 
 module.exports = { createServer, handleRequest, exportFilename };
+
+/**
+ * 生产入口：仅当本文件被直接执行（npm start / node src/server.js）时，
+ * 才挂载每日归档定时器并监听端口。
+ *
+ * 用 require.main 守卫的原因：测试通过 require('../src/server') 导入本模块，
+ * 此时不会启动定时器，也就不会用当前时间去归档已过期的 demo 数据。
+ */
+if (require.main === module) {
+  // 延迟 require：非生产入口的加载路径完全不会引入归档相关模块
+  const { startArchiveJob } = require('./archive-job');
+  startArchiveJob(); // 每日 02:00 归档定时器，与 HTTP 服务同生命周期
+
+  const port = Number(process.env.PORT) || 3000;
+  createServer().listen(port, () => {
+    console.log(`LogLens listening on ${port}`);
+  });
+}
